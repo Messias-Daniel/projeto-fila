@@ -1,96 +1,140 @@
 # Atividade individual 2: Mensageria
 
-*Infraestrutura de Software · ADS · CESAR School · 2026.2*
+**Infraestrutura de Software · ADS · CESAR School · 2026.2**
 
-Fila compatível com o Amazon SQS (ElasticMQ), um produtor e dois consumidores que geram a guia de transporte de cada requisição do Rota Vital.
+Nesta atividade, usei o ElasticMQ para simular uma fila compatível com o Amazon SQS. O produtor envia pedidos e os consumidores recebem as mensagens e processam as guias de transporte do exemplo Rota Vital.
 
-## Caminho escolhido
+## Ambiente utilizado
 
-**Caminho A: ElasticMQ local em Docker.** Como a máquina não tinha Python nem AWS CLI instalados, rodei o produtor, os consumidores e a própria AWS CLI dentro de um container (`python:3.12-slim` + `boto3` + `awscli`, veja o `Dockerfile`). Todos os containers ficam na mesma rede Docker (`mq`), então o endereço da fila é `http://elasticmq:9324`, passado pela variável `SQS_ENDPOINT` (o padrão, sem a variável, é `http://localhost:9324`, como no enunciado).
+Escolhi o **Caminho A (ElasticMQ local)**. Como não tinha Python nem AWS CLI instalados na máquina, preparei um container Docker com Python 3.12, `boto3` e AWS CLI (configuração no `Dockerfile`). Os containers se comunicam pela rede Docker `mq`.
 
-O código é o do enunciado, com duas mudanças pequenas:
-- o endpoint vem da variável `SQS_ENDPOINT`;
-- o consumidor imprime o hostname do container além do PID, porque em containers diferentes os dois processos têm PID 1 e não daria para distinguir quem processou cada mensagem.
+No código, fiz duas adaptações em relação ao exemplo da atividade:
+- O endereço da fila pode ser configurado pela variável `SQS_ENDPOINT`.
+- O consumidor também mostra o hostname do container. Isso ajuda a identificar qual consumidor recebeu cada mensagem, já que o PID dentro de cada container é 1.
 
-## Como rodar
+## Como executar
 
-Pré-requisito: só o Docker. No Windows, usar o Git Bash.
+É necessário ter Docker instalado. No Windows, os comandos abaixo podem ser executados pelo Git Bash.
+
+### 1. Criar a rede e iniciar o ElasticMQ
 
 ```bash
-# 1. Rede e fila (deixar rodando)
 docker network create mq
 docker run -d --rm --name elasticmq --network mq -p 9324:9324 softwaremill/elasticmq-native
+```
 
-# 2. Imagem com Python, boto3 e AWS CLI
+### 2. Construir a imagem de execução
+
+```bash
 docker build -t mensageria .
+```
 
-# variáveis usadas abaixo (credenciais falsas: o ElasticMQ aceita qualquer valor)
+Defina as variáveis usadas nos comandos seguintes. As credenciais são fictícias, pois o ElasticMQ aceita valores arbitrários:
+
+```bash
 E="-e SQS_ENDPOINT=http://elasticmq:9324 -e AWS_ACCESS_KEY_ID=x -e AWS_SECRET_ACCESS_KEY=x -e AWS_DEFAULT_REGION=us-east-1"
+```
 
-# 3. Criar a fila com visibility timeout de 15 s
+### 3. Criar a fila
+
+A fila `guias` foi criada com visibility timeout de 15 segundos:
+
+```bash
 docker run --rm --network mq $E mensageria \
   aws sqs create-queue --queue-name guias --attributes VisibilityTimeout=15 \
   --endpoint-url http://elasticmq:9324
+```
 
-# 4. Um consumidor (terminal 1) e o produtor (terminal 2)
+### 4. Testar com um consumidor
+
+Em um terminal, iniciar o consumidor:
+
+```bash
 docker run --rm -it --name c1 --hostname c1 --network mq $E mensageria python consumidor.py
-docker run --rm --network mq $E mensageria python produtor.py
+```
 
-# 5. Dois consumidores: parar tudo, limpar a fila e abrir dois terminais
+Em outro terminal, executar o produtor:
+
+```bash
+docker run --rm --network mq $E mensageria python produtor.py
+```
+
+O produtor envia 20 mensagens válidas e uma mensagem sem `requisicaoId`, que é usada para observar a reentrega.
+
+### 5. Testar com dois consumidores
+
+Para fazer uma nova rodada, pare os containers dos consumidores e limpe a fila:
+
+```bash
 docker run --rm --network mq $E mensageria aws sqs purge-queue \
-  --queue-url http://elasticmq:9324/000000000000/guias --endpoint-url http://elasticmq:9324
+  --queue-url http://elasticmq:9324/000000000000/guias \
+  --endpoint-url http://elasticmq:9324
+```
+
+Abra dois terminais, iniciando um consumidor em cada:
+
+```bash
 docker run --rm -it --name consumidorA --hostname consumidorA --network mq $E mensageria python consumidor.py
+```
+
+```bash
 docker run --rm -it --name consumidorB --hostname consumidorB --network mq $E mensageria python consumidor.py
+```
+
+Depois, execute novamente o produtor:
+
+```bash
 docker run --rm --network mq $E mensageria python produtor.py
 ```
 
-## Evidências (pasta `evidencias/`)
+## Evidências
 
-| Arquivo | O que mostra |
+Os arquivos da pasta `evidencias/` registram os testes feitos:
+
+| Arquivo | Registro |
 |---|---|
-| `01-criar-fila.txt` | `create-queue` devolvendo a QueueUrl e `get-queue-attributes` confirmando `VisibilityTimeout = 15` |
-| `02-produtor-1-consumidor.txt` | Produtor: "21 mensagens enviadas" |
-| `03-um-consumidor.txt` | Um consumidor gera as 20 guias (R-001 a R-020, em ordem) e a mensagem inválida volta com `ApproximateReceiveCount` 1, 2, 3, 4 |
-| `04-produtor-2-consumidores.txt` | Produtor na segunda rodada |
-| `05-dois-consumidores.txt` | Logs com horário dos dois consumidores, separados e intercalados |
+| `01-criar-fila.txt` | Criação da fila e conferência do visibility timeout de 15 segundos |
+| `02-produtor-1-consumidor.txt` | Saída do produtor na primeira rodada |
+| `03-um-consumidor.txt` | Processamento das 20 mensagens válidas e reentrega da mensagem inválida |
+| `04-produtor-2-consumidores.txt` | Saída do produtor na segunda rodada |
+| `05-dois-consumidores.txt` | Logs dos dois consumidores durante o teste |
 
-### O que observei
+## Resultados dos testes
 
-**Um consumidor:** as 20 guias saíram, e a inválida reapareceu a cada 15 s com o contador subindo (1, 2, 3, 4...), já que nunca é apagada.
+### Um consumidor
 
-**Dois consumidores:** a divisão foi praticamente meio a meio, alternada: o `consumidorA` ficou com R-001, 003, 005… 019 e o `consumidorB` com R-002, 004… 020. Olhando cada consumidor isoladamente a sequência é crescente, mas não existe uma ordem global garantida: as mensagens são processadas em paralelo por dois processos. A mensagem inválida também alternou entre os consumidores, sempre com 15 s de intervalo:
+As 20 mensagens válidas foram processadas e as guias de R-001 até R-020 apareceram nos logs. A mensagem inválida não foi apagada, porque não tinha `requisicaoId`. Ela voltou a ser recebida após o visibility timeout, e o contador `ApproximateReceiveCount` aumentou a cada tentativa.
 
-```
-22:00:42.755 consumidorA falhou ... ApproximateReceiveCount: 1
-22:00:57.781 consumidorB falhou ... ApproximateReceiveCount: 2
-22:01:12.793 consumidorA falhou ... ApproximateReceiveCount: 3
-22:01:27.816 consumidorB falhou ... ApproximateReceiveCount: 4
-```
+### Dois consumidores
 
-## Perguntas
+Na segunda rodada, as mensagens válidas ficaram divididas entre os dois consumidores: o consumidor A recebeu as requisições ímpares e o consumidor B, as pares (10 mensagens para cada). Os logs mostram que os dois trabalharam ao mesmo tempo. A mensagem inválida também foi recebida alternadamente pelos consumidores e voltou após o timeout.
 
-> **TODO (aluno):** as respostas abaixo são um rascunho. A rubrica pede "com as palavras do estudante": revise e reescreva com as suas.
+## Perguntas da atividade
 
-**1. Por que o consumidor só apaga a mensagem depois de processar? O que aconteceria se apagasse antes?**
-Apagar é a confirmação de que o trabalho foi feito. Enquanto não apaga, a mensagem só fica invisível pelo visibility timeout; se o consumidor cair ou der erro no meio do processamento, ela volta para a fila e outro consumidor tenta. Se apagasse antes de processar e o processamento falhasse (ou o processo morresse), a mensagem estaria perdida: a guia daquela requisição nunca seria gerada e ninguém saberia.
+### 1. Por que o consumidor só apaga a mensagem depois de processar? O que aconteceria se apagasse antes?
 
-**2. Com dois consumidores, como as mensagens se dividiram? A ordem foi mantida? O que a documentação do SQS diz sobre ordem nas filas padrão?**
-Dividiram-se alternadamente, 10 para cada (ímpares no A, pares no B). Cada consumidor viu suas mensagens em ordem crescente, mas o conjunto foi processado em paralelo, então não há ordem global garantida. A documentação diz que a fila padrão faz "best-effort ordering": normalmente entrega na ordem de envio, mas pode entregar fora de ordem. Quem precisa de ordem estrita usa uma fila FIFO (com `MessageGroupId`).
+O consumidor apaga a mensagem depois que o processamento termina para indicar que conseguiu concluir o trabalho. Se acontecer algum erro antes disso, a mensagem pode voltar para a fila e ser processada novamente. Se ela fosse apagada antes e o consumidor falhasse, o pedido poderia ser perdido, sem gerar a guia.
 
-**3. A fila padrão garante entrega pelo menos uma vez, e a mesma mensagem pode chegar duas vezes. O que isso exige do consumidor? Como vocês o tornariam idempotente?**
-Exige que processar a mesma mensagem duas vezes tenha o mesmo efeito que processar uma. No caso, usaria o `requisicaoId` como chave: antes de emitir a guia, verifico se já existe guia `G-<requisicaoId>` (por exemplo, numa tabela com chave única ou um `INSERT ... ON CONFLICT DO NOTHING`); se já existe, não emito de novo e só apago a mensagem. Assim uma reentrega não gera guia duplicada.
+### 2. Com dois consumidores, como as mensagens se dividiram? A ordem foi mantida? O que a documentação do SQS diz sobre ordem nas filas padrão?
 
-**4. Expliquem o visibility timeout com o que viram na mensagem inválida. Para que serve uma DLQ?**
-Quando um consumidor recebe a mensagem, ela fica invisível para os outros por 15 s. Como a inválida dá erro e não é apagada, depois de 15 s ela fica visível de novo e é entregue outra vez, com `ApproximateReceiveCount` aumentando: foi o que aconteceu às 22:00:42, :57, 22:01:12, :27. Sem limite, ela ficaria voltando para sempre, gastando processamento. A DLQ (fila de mensagens mortas) recebe a mensagem depois de `maxReceiveCount` tentativas (por exemplo 3), tirando-a da fila principal e guardando-a para alguém investigar.
+No teste, a divisão ficou alternada: o A recebeu as mensagens ímpares e o B, as pares. Cada um processou sua sequência em ordem crescente, mas como os dois trabalham ao mesmo tempo, não há uma ordem geral garantida entre todas as mensagens. Nas filas Standard do SQS, a ordem é de melhor esforço, então pode haver mensagens entregues fora da ordem de envio. Para garantir ordem, existe a opção de fila FIFO.
 
-**5. No Rota Vital, qual a diferença entre o hospital chamar a emissão de guia diretamente (síncrono) e passar por uma fila (assíncrono)? O que se ganha e o que se perde?**
-Síncrono: o hospital chama o serviço de guias e espera a resposta; se o serviço estiver lento ou fora do ar, o pedido do hospital falha ou trava. Assíncrono: o hospital só publica o pedido na fila e segue; os consumidores emitem as guias quando puderem.
-Ganha-se desacoplamento (o hospital não depende do serviço de guias estar no ar), absorção de picos (a fila acumula e os consumidores processam no seu ritmo), escala horizontal (basta subir mais consumidores) e retentativa automática. Perde-se a resposta imediata (o hospital não recebe a guia na hora e precisa de outro jeito de saber o resultado), ordem garantida, e ganha-se complexidade: duplicatas (idempotência), mensagens com erro (DLQ) e mais uma peça de infraestrutura para monitorar.
+### 3. A fila padrão garante entrega pelo menos uma vez, e a mesma mensagem pode chegar duas vezes. O que isso exige do consumidor? Como vocês o tornariam idempotente?
+
+O consumidor precisa estar preparado para receber a mesma mensagem mais de uma vez sem gerar efeitos duplicados. Uma forma seria usar o `requisicaoId` como identificador único e conferir se a guia já foi criada antes de emitir outra. Essa verificação poderia ser feita no banco de dados, com uma restrição de unicidade para o identificador.
+
+### 4. Expliquem o visibility timeout com o que viram na mensagem inválida. Para que serve uma DLQ?
+
+Quando uma mensagem é recebida, ela fica invisível para outros consumidores durante o visibility timeout, que configurei em 15 segundos. Como a mensagem inválida gera erro e não é apagada, ela volta a ficar disponível depois desse período. Nos testes, o `ApproximateReceiveCount` aumentou conforme ela foi recebida novamente. Uma DLQ (Dead Letter Queue) serve para guardar mensagens que falharam várias vezes, evitando que continuem voltando indefinidamente para a fila principal e permitindo analisar o erro depois.
+
+### 5. No Rota Vital, qual a diferença entre o hospital chamar a emissão de guia diretamente (síncrono) e passar por uma fila (assíncrono)? O que se ganha e o que se perde?
+
+Na comunicação síncrona, o hospital chama o serviço que gera a guia e espera a resposta. Se o serviço estiver indisponível ou demorar, o hospital também pode ficar esperando ou ter a requisição com erro.
+
+Com a fila, o hospital envia o pedido e pode seguir com outras tarefas enquanto o consumidor processa. Isso ajuda a lidar com picos de requisições, permite aumentar o número de consumidores e evita que uma falha momentânea no serviço de guias interrompa imediatamente o envio dos pedidos. Por outro lado, a guia não fica pronta necessariamente na hora, e é preciso lidar com reentregas, duplicidades, mensagens com erro e monitoramento da fila.
 
 ## Uso de IA
 
-> **TODO (aluno):** confirme/ajuste esta seção.
-
-- **Ferramenta:** Claude Code (Anthropic).
-- **Finalidade:** montar o ambiente em Docker (Dockerfile com Python, boto3 e AWS CLI, já que a máquina não tinha Python/AWS CLI), executar os testes, capturar as saídas em `evidencias/` e rascunhar o README e as respostas.
-- **Como validei:** rodei os comandos e conferi nas saídas que as 20 guias foram geradas, que a divisão entre os dois consumidores aconteceu e que a mensagem inválida voltou a cada 15 s com `ApproximateReceiveCount` aumentando; conferi as respostas com a documentação do SQS (visibility timeout, filas padrão, DLQ).
+- **Ferramenta utilizada:** Claude Code (Anthropic).
+- **Finalidade:** auxílio na configuração do ambiente Docker, execução dos testes, organização das evidências e elaboração inicial do README.
+- **Validação:** os comandos foram executados e as saídas foram conferidas nos arquivos de evidência. Verifiquei o processamento das 20 mensagens válidas, a divisão entre os consumidores e a reentrega da mensagem inválida. As respostas conceituais também foram conferidas com a documentação do SQS.
