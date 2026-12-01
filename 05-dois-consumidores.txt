@@ -1,0 +1,53 @@
+== consumidorA ==
+2026-12-01T22:00:38.595566383Z consumidor consumidorA PID 1 ouvindo http://localhost:9324/000000000000/guias
+2026-12-01T22:00:42.666995548Z consumidorA 1 guia G-R-001 H-Recife
+2026-12-01T22:00:42.673402815Z consumidorA 1 guia G-R-003 H-Recife
+2026-12-01T22:00:42.678691774Z consumidorA 1 guia G-R-005 H-Recife
+2026-12-01T22:00:42.689049943Z consumidorA 1 guia G-R-007 H-Recife
+2026-12-01T22:00:42.699696748Z consumidorA 1 guia G-R-009 H-Recife
+2026-12-01T22:00:42.714641845Z consumidorA 1 guia G-R-011 H-Recife
+2026-12-01T22:00:42.721690934Z consumidorA 1 guia G-R-013 H-Recife
+2026-12-01T22:00:42.730824147Z consumidorA 1 guia G-R-015 H-Recife
+2026-12-01T22:00:42.740851768Z consumidorA 1 guia G-R-017 H-Recife
+2026-12-01T22:00:42.748638393Z consumidorA 1 guia G-R-019 H-Recife
+2026-12-01T22:00:42.755507893Z consumidorA 1 falhou; volta para a fila: mensagem sem requisicaoId {'ApproximateReceiveCount': '1'}
+2026-12-01T22:01:12.793253653Z consumidorA 1 falhou; volta para a fila: mensagem sem requisicaoId {'ApproximateReceiveCount': '3'}
+== consumidorB ==
+2026-12-01T22:00:39.069093025Z consumidor consumidorB PID 1 ouvindo http://localhost:9324/000000000000/guias
+2026-12-01T22:00:42.670808273Z consumidorB 1 guia G-R-002 H-Recife
+2026-12-01T22:00:42.677745214Z consumidorB 1 guia G-R-004 H-Recife
+2026-12-01T22:00:42.684920395Z consumidorB 1 guia G-R-006 H-Recife
+2026-12-01T22:00:42.696752790Z consumidorB 1 guia G-R-008 H-Recife
+2026-12-01T22:00:42.702918839Z consumidorB 1 guia G-R-010 H-Recife
+2026-12-01T22:00:42.717906939Z consumidorB 1 guia G-R-012 H-Recife
+2026-12-01T22:00:42.726598066Z consumidorB 1 guia G-R-014 H-Recife
+2026-12-01T22:00:42.734721355Z consumidorB 1 guia G-R-016 H-Recife
+2026-12-01T22:00:42.746431653Z consumidorB 1 guia G-R-018 H-Recife
+2026-12-01T22:00:42.753535110Z consumidorB 1 guia G-R-020 H-Recife
+2026-12-01T22:00:57.781960286Z consumidorB 1 falhou; volta para a fila: mensagem sem requisicaoId {'ApproximateReceiveCount': '2'}
+2026-12-01T22:01:27.816259029Z consumidorB 1 falhou; volta para a fila: mensagem sem requisicaoId {'ApproximateReceiveCount': '4'}
+== intercalado por horario ==
+2026-12-01T22:00:42.666995548Z consumidorA 1 guia G-R-001 H-Recife
+2026-12-01T22:00:42.670808273Z consumidorB 1 guia G-R-002 H-Recife
+2026-12-01T22:00:42.673402815Z consumidorA 1 guia G-R-003 H-Recife
+2026-12-01T22:00:42.677745214Z consumidorB 1 guia G-R-004 H-Recife
+2026-12-01T22:00:42.678691774Z consumidorA 1 guia G-R-005 H-Recife
+2026-12-01T22:00:42.684920395Z consumidorB 1 guia G-R-006 H-Recife
+2026-12-01T22:00:42.689049943Z consumidorA 1 guia G-R-007 H-Recife
+2026-12-01T22:00:42.696752790Z consumidorB 1 guia G-R-008 H-Recife
+2026-12-01T22:00:42.699696748Z consumidorA 1 guia G-R-009 H-Recife
+2026-12-01T22:00:42.702918839Z consumidorB 1 guia G-R-010 H-Recife
+2026-12-01T22:00:42.714641845Z consumidorA 1 guia G-R-011 H-Recife
+2026-12-01T22:00:42.717906939Z consumidorB 1 guia G-R-012 H-Recife
+2026-12-01T22:00:42.721690934Z consumidorA 1 guia G-R-013 H-Recife
+2026-12-01T22:00:42.726598066Z consumidorB 1 guia G-R-014 H-Recife
+2026-12-01T22:00:42.730824147Z consumidorA 1 guia G-R-015 H-Recife
+2026-12-01T22:00:42.734721355Z consumidorB 1 guia G-R-016 H-Recife
+2026-12-01T22:00:42.740851768Z consumidorA 1 guia G-R-017 H-Recife
+2026-12-01T22:00:42.746431653Z consumidorB 1 guia G-R-018 H-Recife
+2026-12-01T22:00:42.748638393Z consumidorA 1 guia G-R-019 H-Recife
+2026-12-01T22:00:42.753535110Z consumidorB 1 guia G-R-020 H-Recife
+2026-12-01T22:00:42.755507893Z consumidorA 1 falhou; volta para a fila: mensagem sem requisicaoId {'ApproximateReceiveCount': '1'}
+2026-12-01T22:00:57.781960286Z consumidorB 1 falhou; volta para a fila: mensagem sem requisicaoId {'ApproximateReceiveCount': '2'}
+2026-12-01T22:01:12.793253653Z consumidorA 1 falhou; volta para a fila: mensagem sem requisicaoId {'ApproximateReceiveCount': '3'}
+2026-12-01T22:01:27.816259029Z consumidorB 1 falhou; volta para a fila: mensagem sem requisicaoId {'ApproximateReceiveCount': '4'}
